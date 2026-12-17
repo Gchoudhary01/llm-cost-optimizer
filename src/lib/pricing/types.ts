@@ -45,3 +45,8 @@ export interface WorkloadLine {
   cacheEligible: boolean;
   batchEligible: boolean;
 }
+
+/** One row of the workload form: a workload line plus the model currently in use. */
+export interface WorkloadInput extends WorkloadLine {
+  currentModelId: string;
+}

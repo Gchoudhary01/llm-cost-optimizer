@@ -1,0 +1,320 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { calculateMonthlyCost } from "@/lib/calculations/cost-engine";
+import { MODEL_CATALOG } from "@/lib/pricing/catalog";
+import type { ModelPricing, Provider, WorkloadInput } from "@/lib/pricing/types";
+import {
+  MAX_LINES,
+  STORAGE_KEY,
+  createEmptyLine,
+  loadStoredLines,
+} from "@/lib/validation/workload";
+
+const PROVIDER_ORDER: Provider[] = [
+  "openai",
+  "anthropic",
+  "google",
+  "mistral",
+  "deepseek",
+  "open-weight",
+];
+
+const PROVIDER_LABELS: Record<Provider, string> = {
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  google: "Google Gemini",
+  mistral: "Mistral",
+  deepseek: "DeepSeek",
+  "open-weight": "Open-weight (hosted on Together AI)",
+};
+
+const TASK_OPTIONS = [
+  { value: "chat", label: "Chat" },
+  { value: "classification", label: "Classification / extraction" },
+  { value: "summarization", label: "Summarisation" },
+  { value: "code", label: "Code generation" },
+  { value: "rag", label: "RAG / Q&A" },
+  { value: "agentic", label: "Agentic / multi-step" },
+] as const;
+
+const QUALITY_OPTIONS = [
+  { value: "frontier", label: "Must stay frontier" },
+  { value: "balanced", label: "Good enough is fine" },
+  { value: "budget", label: "Cheapest that works" },
+] as const;
+
+const selectClass =
+  "h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+
+const money = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+
+function toNumber(value: string): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+function modelLabel(m: ModelPricing): string {
+  return `${m.name} ($${m.inputPricePerMillion} in / $${m.outputPricePerMillion} out per 1M)`;
+}
+
+function lineCost(line: WorkloadInput): number | null {
+  const model = MODEL_CATALOG.find((m) => m.id === line.currentModelId);
+  if (!model) return null;
+  try {
+    return calculateMonthlyCost(line, model);
+  } catch {
+    return null;
+  }
+}
+
+function isComplete(line: WorkloadInput): boolean {
+  return (
+    line.monthlyRequests > 0 &&
+    (line.inputTokensPerRequest > 0 || line.outputTokensPerRequest > 0)
+  );
+}
+
+export function WorkloadForm() {
+  const [lines, setLines] = useState<WorkloadInput[]>(
+    () => loadStoredLines() ?? [createEmptyLine()]
+  );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+    } catch {
+      /* storage unavailable (private mode or full): the form still works */
+    }
+  }, [lines]);
+
+  function update(id: string, patch: Partial<WorkloadInput>) {
+    setLines((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+  }
+
+  function addLine() {
+    setLines((prev) =>
+      prev.length >= MAX_LINES ? prev : [...prev, createEmptyLine()]
+    );
+  }
+
+  function removeLine(id: string) {
+    setLines((prev) =>
+      prev.length === 1 ? prev : prev.filter((l) => l.id !== id)
+    );
+  }
+
+  function reset() {
+    setLines([createEmptyLine()]);
+  }
+
+  const total = lines.reduce((sum, l) => sum + (lineCost(l) ?? 0), 0);
+
+  return (
+    <div className="space-y-6">
+      {lines.map((line, index) => {
+        const cost = lineCost(line);
+        const complete = isComplete(line);
+        const f = (name: string) => `${name}-${line.id}`;
+
+        return (
+          <Card key={line.id}>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Workload {index + 1}</CardTitle>
+              {lines.length > 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => removeLine(line.id)}
+                  aria-label={`Remove workload ${index + 1}`}
+                >
+                  Remove
+                </Button>
+              )}
+            </CardHeader>
+
+            <CardContent className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor={f("model")}>Model you use today</Label>
+                <select
+                  id={f("model")}
+                  className={selectClass}
+                  value={line.currentModelId}
+                  onChange={(e) =>
+                    update(line.id, { currentModelId: e.target.value })
+                  }
+                >
+                  {PROVIDER_ORDER.map((provider) => (
+                    <optgroup key={provider} label={PROVIDER_LABELS[provider]}>
+                      {MODEL_CATALOG.filter((m) => m.provider === provider).map(
+                        (m) => (
+                          <option key={m.id} value={m.id}>
+                            {modelLabel(m)}
+                          </option>
+                        )
+                      )}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor={f("requests")}>Requests per month</Label>
+                  <Input
+                    id={f("requests")}
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    placeholder="e.g. 100000"
+                    value={line.monthlyRequests === 0 ? "" : line.monthlyRequests}
+                    onChange={(e) =>
+                      update(line.id, { monthlyRequests: toNumber(e.target.value) })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={f("input")}>Avg input tokens / request</Label>
+                  <Input
+                    id={f("input")}
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    placeholder="e.g. 1000"
+                    value={
+                      line.inputTokensPerRequest === 0
+                        ? ""
+                        : line.inputTokensPerRequest
+                    }
+                    onChange={(e) =>
+                      update(line.id, {
+                        inputTokensPerRequest: toNumber(e.target.value),
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={f("output")}>Avg output tokens / request</Label>
+                  <Input
+                    id={f("output")}
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    placeholder="e.g. 500"
+                    value={
+                      line.outputTokensPerRequest === 0
+                        ? ""
+                        : line.outputTokensPerRequest
+                    }
+                    onChange={(e) =>
+                      update(line.id, {
+                        outputTokensPerRequest: toNumber(e.target.value),
+                      })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor={f("task")}>Task type</Label>
+                  <select
+                    id={f("task")}
+                    className={selectClass}
+                    value={line.taskType}
+                    onChange={(e) =>
+                      update(line.id, {
+                        taskType: e.target.value as WorkloadInput["taskType"],
+                      })
+                    }
+                  >
+                    {TASK_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={f("quality")}>Quality requirement</Label>
+                  <select
+                    id={f("quality")}
+                    className={selectClass}
+                    value={line.qualityRequirement}
+                    onChange={(e) =>
+                      update(line.id, {
+                        qualityRequirement:
+                          e.target.value as WorkloadInput["qualityRequirement"],
+                      })
+                    }
+                  >
+                    {QUALITY_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={line.cacheEligible}
+                    onChange={(e) =>
+                      update(line.id, { cacheEligible: e.target.checked })
+                    }
+                  />
+                  Large repeated prompt prefix (cache-friendly)
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={line.batchEligible}
+                    onChange={(e) =>
+                      update(line.id, { batchEligible: e.target.checked })
+                    }
+                  />
+                  Can wait hours for results (batch-friendly)
+                </label>
+              </div>
+
+              <p className="text-sm text-muted-foreground" aria-live="polite">
+                {complete && cost !== null
+                  ? `Estimated current spend: ${money.format(cost)} / month`
+                  : "Enter requests and token counts to see this line's monthly cost."}
+              </p>
+            </CardContent>
+          </Card>
+        );
+      })}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={addLine}
+            disabled={lines.length >= MAX_LINES}
+          >
+            Add another workload
+          </Button>
+          <Button type="button" variant="outline" onClick={reset}>
+            Reset
+          </Button>
+        </div>
+        <p className="text-base font-semibold">
+          Total current spend: {money.format(total)} / month
+        </p>
+      </div>
+    </div>
+  );
+}
