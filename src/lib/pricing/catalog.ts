@@ -1,0 +1,102 @@
+import type { ModelPricing } from "./types";
+
+const V = "2026-12-17";
+const SRC = {
+  openai: "https://developers.openai.com/api/docs/pricing",
+  anthropic: "https://platform.claude.com/docs/en/about-claude/pricing",
+  google: "https://ai.google.dev/gemini-api/docs/pricing",
+  mistral: "https://docs.mistral.ai/inference/pricing",
+  deepseek: "https://api-docs.deepseek.com/quick_start/pricing",
+  together: "https://together.ai/pricing",
+};
+
+export const MODEL_CATALOG: ModelPricing[] = [
+  // ---- OpenAI (Standard, short context; batch = 50%) ----
+  { id: "openai/gpt-6.3-astra", name: "GPT-6.3 Astra", provider: "openai", tier: "flagship",
+    inputPricePerMillion: 8, outputPricePerMillion: 40,
+    cachedInputPricePerMillion: 0.4, cacheWritePricePerMillion: 10, batchDiscount: 0.5,
+    qualityTier: "frontier", pricingSource: SRC.openai, lastVerified: V,
+    notes: "Long-context (>272K) rates apply to the whole request." },
+  { id: "openai/gpt-6.2-sol", name: "GPT-6.2 Sol", provider: "openai", tier: "mid",
+    inputPricePerMillion: 2, outputPricePerMillion: 10,
+    cachedInputPricePerMillion: 0.1, cacheWritePricePerMillion: 2.5, batchDiscount: 0.5,
+    qualityTier: "balanced", pricingSource: SRC.openai, lastVerified: V },
+  { id: "openai/gpt-6-luna", name: "GPT-6 Luna", provider: "openai", tier: "small",
+    inputPricePerMillion: 0.1, outputPricePerMillion: 0.5,
+    cachedInputPricePerMillion: 0.01, cacheWritePricePerMillion: 0.125, batchDiscount: 0.5,
+    qualityTier: "budget", pricingSource: SRC.openai, lastVerified: V },
+
+  // ---- Anthropic (5-minute cache write; batch = 50%) ----
+  { id: "anthropic/fable-5.2", name: "Claude Fable 5.2", provider: "anthropic", tier: "flagship",
+    inputPricePerMillion: 8, outputPricePerMillion: 40,
+    cachedInputPricePerMillion: 0.2, cacheWritePricePerMillion: 10, batchDiscount: 0.5,
+    qualityTier: "frontier", pricingSource: SRC.anthropic, lastVerified: V },
+  { id: "anthropic/sonnet-5.5", name: "Claude Sonnet 5.5", provider: "anthropic", tier: "mid",
+    inputPricePerMillion: 2, outputPricePerMillion: 10,
+    cachedInputPricePerMillion: 0.1, cacheWritePricePerMillion: 2.5, batchDiscount: 0.5,
+    qualityTier: "balanced", pricingSource: SRC.anthropic, lastVerified: V },
+  { id: "anthropic/haiku-5.5", name: "Claude Haiku 5.5", provider: "anthropic", tier: "small",
+    inputPricePerMillion: 0.1, outputPricePerMillion: 0.5,
+    cachedInputPricePerMillion: 0.01, cacheWritePricePerMillion: 0.125, batchDiscount: 0.5,
+    qualityTier: "budget", pricingSource: SRC.anthropic, lastVerified: V,
+    notes: "Prompts over 100K tokens cost $0.50 in / $2.50 out." },
+
+  // ---- Google Gemini (batch = 50%; cache storage fee not modelled) ----
+   { id: "google/gemini-4-carbon", name: "Gemini 4 Carbon", provider: "google", tier: "flagship",
+    inputPricePerMillion: 4, outputPricePerMillion: 20,
+    cachedInputPricePerMillion: 0.2, cacheWritePricePerMillion: 4, batchDiscount: 0.5,
+    qualityTier: "frontier", pricingSource: SRC.google, lastVerified: V,
+    notes: "Replaced gemini-4-argon (deprecated 2026-12-15). Cache writes cost 1.25x input from 2027-01-12." },
+  { id: "google/gemini-4-hydrogen", name: "Gemini 4 Hydrogen", provider: "google", tier: "mid",
+    inputPricePerMillion: 1.5, outputPricePerMillion: 7.5,
+    cachedInputPricePerMillion: 0.075, cacheWritePricePerMillion: 1.5, batchDiscount: 0.5,
+    qualityTier: "balanced", pricingSource: SRC.google, lastVerified: V,
+    notes: "Replaces gemini-3.8-flash. Cache writes cost 1.25x input from 2027-01-12. Batch rate assumed 50%." },
+  { id: "google/gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite", provider: "google", tier: "small",
+    inputPricePerMillion: 0.3, outputPricePerMillion: 2.5,
+    cachedInputPricePerMillion: 0.03, cacheWritePricePerMillion: 0.3, batchDiscount: 0.5,
+    qualityTier: "budget", pricingSource: SRC.google, lastVerified: V,
+    notes: "Storage fee $1.00/M tokens/hr not modelled." },
+
+  // ---- Mistral (batch 50% per mistral.ai pricing page) ----
+  { id: "mistral/large-4", name: "Mistral Large 4", provider: "mistral", tier: "flagship",
+    inputPricePerMillion: 0.7, outputPricePerMillion: 2.1,
+    cachedInputPricePerMillion: 0.07, cacheWritePricePerMillion: 0.7, batchDiscount: 0.5,
+    qualityTier: "frontier", pricingSource: SRC.mistral, lastVerified: V },
+  { id: "mistral/small-4", name: "Mistral Small 4", provider: "mistral", tier: "mid",
+    inputPricePerMillion: 0.15, outputPricePerMillion: 0.6,
+    cachedInputPricePerMillion: null, cacheWritePricePerMillion: null, batchDiscount: 0.5,
+    qualityTier: "balanced", pricingSource: SRC.mistral, lastVerified: V },
+  { id: "mistral/ministral-3-3b", name: "Ministral 3 (3B)", provider: "mistral", tier: "small",
+    inputPricePerMillion: 0.1, outputPricePerMillion: 0.1,
+    cachedInputPricePerMillion: null, cacheWritePricePerMillion: null, batchDiscount: 0.5,
+    qualityTier: "budget", pricingSource: SRC.mistral, lastVerified: V },
+
+  // ---- DeepSeek (peak rates; off-peak is 50% of these; no batch API listed) ----
+  { id: "deepseek/v4-pro", name: "DeepSeek V4 Pro", provider: "deepseek", tier: "flagship",
+    inputPricePerMillion: 1.32, outputPricePerMillion: 3.96,
+    cachedInputPricePerMillion: 0.044, cacheWritePricePerMillion: 1.32, batchDiscount: null,
+    qualityTier: "frontier", pricingSource: SRC.deepseek, lastVerified: V,
+    notes: "Peak pricing (01-04 and 06-10 UTC, Mon-Fri). Off-peak is half." },
+  { id: "deepseek/flash", name: "DeepSeek V4.1 Flash", provider: "deepseek", tier: "mid",
+    inputPricePerMillion: 0.3, outputPricePerMillion: 1.2,
+    cachedInputPricePerMillion: 0.006, cacheWritePricePerMillion: 0.3, batchDiscount: null,
+    qualityTier: "balanced", pricingSource: SRC.deepseek, lastVerified: V,
+    notes: "Peak pricing. DeepSeek currently lists only two text models, so no small tier." },
+
+  // ---- Open-weight hosted on Together AI (serverless; no batch assumed) ----
+  { id: "together/kimi-k3.1-pro", name: "Kimi K3.1 Pro (Together)", provider: "open-weight", tier: "flagship",
+    inputPricePerMillion: 2, outputPricePerMillion: 10,
+    cachedInputPricePerMillion: 0.2, cacheWritePricePerMillion: 2, batchDiscount: null,
+    qualityTier: "frontier", pricingSource: SRC.together, lastVerified: V },
+  { id: "together/inkling-2-small", name: "Inkling 2 Small (Together)", provider: "open-weight", tier: "mid",
+    inputPricePerMillion: 0.3, outputPricePerMillion: 1,
+    cachedInputPricePerMillion: 0.03, cacheWritePricePerMillion: 0.3, batchDiscount: null,
+    qualityTier: "balanced", pricingSource: SRC.together, lastVerified: V,
+    notes: "VERIFY open-weight licence before submission." },
+  { id: "together/minimax-m3.1-flash", name: "MiniMax M3.1 Flash (Together)", provider: "open-weight", tier: "small",
+    inputPricePerMillion: 0.15, outputPricePerMillion: 0.6,
+    cachedInputPricePerMillion: 0.015, cacheWritePricePerMillion: 0.15, batchDiscount: null,
+    qualityTier: "budget", pricingSource: SRC.together, lastVerified: V,
+    notes: "Source: Together changelog. VERIFY open-weight licence." },
+];

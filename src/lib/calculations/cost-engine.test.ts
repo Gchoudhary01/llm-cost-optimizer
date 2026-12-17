@@ -20,15 +20,17 @@ describe("calculateMonthlyCost", () => {
     batchEligible: false,
   };
 
-  const model: ModelPricing = {
-    id: "test-model",
+    const model: ModelPricing = {
+    id: "test/model",
     name: "Test Model",
     provider: "openai",
+    tier: "mid",
     inputPricePerMillion: 2,
     outputPricePerMillion: 8,
+    cachedInputPricePerMillion: null,
+    cacheWritePricePerMillion: null,
+    batchDiscount: null,
     qualityTier: "balanced",
-    supportsCaching: false,
-    supportsBatch: false,
     pricingSource: "Test fixture",
     lastVerified: "2026-12-17",
   };
