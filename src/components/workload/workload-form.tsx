@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { calculateMonthlyCost } from "@/lib/calculations/cost-engine";
+import { optimizeWorkloads } from "@/lib/calculations/optimize";
 import { MODEL_CATALOG } from "@/lib/pricing/catalog";
 import type { ModelPricing, Provider, WorkloadInput } from "@/lib/pricing/types";
 import {
@@ -90,6 +91,8 @@ export function WorkloadForm() {
   const [description, setDescription] = useState("");
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractionError, setExtractionError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
 
   async function handleAiExtraction() {
     if (!description.trim()) {
@@ -135,6 +138,45 @@ export function WorkloadForm() {
       setIsExtracting(false);
     }
   }
+  
+  async function handleSaveAnalysis() {
+  if (completeLines.length === 0) {
+    setSaveMessage("Please complete at least one workload.");
+    return;
+  }
+
+  setIsSaving(true);
+  setSaveMessage("");
+
+  try {
+    const response = await fetch("/api/analyses", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        workloads: completeLines,
+      }),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Unable to save analysis.");
+    }
+    window.location.href = `/dashboard?id=${result.data.id}`;
+    setSaveMessage("Analysis saved successfully.");
+
+  } catch (error) {
+    setSaveMessage(
+      error instanceof Error
+        ? error.message
+        : "Something went wrong."
+    );
+  } finally {
+    setIsSaving(false);
+  }
+}
 
   useEffect(() => {
     try {
@@ -165,6 +207,26 @@ export function WorkloadForm() {
   }
 
   const total = lines.reduce((sum, l) => sum + (lineCost(l) ?? 0), 0);
+
+  const completeLines = lines.filter(isComplete);
+
+  const optimization = completeLines.length > 0
+    ? optimizeWorkloads(completeLines)
+    : null;
+
+  const leverBreakdown = optimization
+  ? (
+      ["downgrade", "caching", "batch", "routing", "committed"] as const
+    ).map((lever) => ({
+      lever,
+      savings: optimization.lines.reduce(
+        (total, line) =>
+          total +
+          (line.steps.find((step) => step.lever === lever)?.savings ?? 0),
+        0
+      ),
+    }))
+  : [];
 
   return (
   <div className="space-y-6">
@@ -379,23 +441,102 @@ export function WorkloadForm() {
       })}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={addLine}
-            disabled={lines.length >= MAX_LINES}
-          >
-            Add another workload
-          </Button>
-          <Button type="button" variant="outline" onClick={reset}>
-            Reset
-          </Button>
-        </div>
-        <p className="text-base font-semibold">
-          Total current spend: {money.format(total)} / month
+  <div className="flex gap-3">
+    <Button
+      type="button"
+      variant="outline"
+      onClick={addLine}
+      disabled={lines.length >= MAX_LINES}
+    >
+      Add another workload
+    </Button>
+    <Button type="button" variant="outline" onClick={reset}>
+      Reset
+    </Button>
+  </div>
+  <p className="text-base font-semibold">
+    Total current spend: {money.format(total)} / month
+  </p>
+</div>
+
+{optimization && (
+  <Card>
+    <CardHeader>
+      <CardTitle>Optimization Summary</CardTitle>
+    </CardHeader>
+
+    <CardContent className="grid gap-4 sm:grid-cols-2">
+      <div>
+        <p className="text-sm text-muted-foreground">Current monthly spend</p>
+        <p className="text-2xl font-bold">
+          {money.format(optimization.baselineTotal)}
         </p>
       </div>
+
+      <div>
+        <p className="text-sm text-muted-foreground">Optimized monthly spend</p>
+        <p className="text-2xl font-bold">
+          {money.format(optimization.finalTotal)}
+        </p>
+      </div>
+
+      <div>
+        <p className="text-sm text-muted-foreground">Monthly savings</p>
+        <p className="text-2xl font-bold text-green-600">
+          {money.format(optimization.monthlySavings)}
+        </p>
+      </div>
+
+      <div>
+        <p className="text-sm text-muted-foreground">Projected annual savings</p>
+        <p className="text-2xl font-bold text-green-600">
+          {money.format(optimization.annualSavings)}
+        </p>
+      </div>
+    </CardContent>
+    <CardContent className="space-y-4">
+      <h3 className="font-semibold">Savings by optimization lever</h3>
+
+      {leverBreakdown.map((item) => (
+        <div
+          key={item.lever}
+          className="flex items-center justify-between gap-4 border-b pb-3"
+        >
+          <span className="text-sm capitalize">
+            {item.lever === "committed"
+              ? "Committed-capacity discount"
+              : item.lever === "downgrade"
+                ? "Model downgrade"
+                : item.lever === "caching"
+                  ? "Prompt caching"
+                  : item.lever === "batch"
+                    ? "Batch processing"
+                    : "Model routing"}
+          </span>
+
+          <span className="font-semibold tabular-nums">
+            {money.format(item.savings)}
+          </span>
+        </div>
+      ))}
+    </CardContent>
+      <div className="space-y-2">
+      <Button
+        type="button"
+        onClick={handleSaveAnalysis}
+        disabled={isSaving || !optimization}
+      >
+        {isSaving ? "Saving..." : "Save Analysis"}
+      </Button>
+
+      {saveMessage && (
+        <p className="text-sm" role="status">
+          {saveMessage}
+        </p>
+      )}
+      </div>
+  </Card>
+)}
     </div>
   );
 }
