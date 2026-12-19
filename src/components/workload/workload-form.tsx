@@ -87,6 +87,55 @@ export function WorkloadForm() {
     () => loadStoredLines() ?? [createEmptyLine()]
   );
 
+  const [description, setDescription] = useState("");
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [extractionError, setExtractionError] = useState("");
+
+  async function handleAiExtraction() {
+    if (!description.trim()) {
+      setExtractionError("Please describe your AI workload first.");
+      return;
+    }
+
+    setIsExtracting(true);
+    setExtractionError("");
+
+    try {
+      const response = await fetch("/api/workload/extract", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ description }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success || !result.data) {
+        throw new Error(result.error || "AI extraction failed.");
+      }
+
+      const data = result.data;
+
+      update(lines[0].id, {
+        taskType: data.taskType,
+        qualityRequirement: data.qualityRequirement,
+        monthlyRequests: data.monthlyRequests ?? 0,
+        inputTokensPerRequest: data.inputTokensPerRequest ?? 0,
+        outputTokensPerRequest: data.outputTokensPerRequest ?? 0,
+      });
+
+    } catch (error) {
+      setExtractionError(
+        error instanceof Error
+          ? error.message
+          : "Unable to extract workload."
+      );
+    } finally {
+      setIsExtracting(false);
+    }
+  }
+
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
@@ -118,7 +167,39 @@ export function WorkloadForm() {
   const total = lines.reduce((sum, l) => sum + (lineCost(l) ?? 0), 0);
 
   return (
-    <div className="space-y-6">
+  <div className="space-y-6">
+    <Card>
+      <CardHeader>
+        <CardTitle>Describe your workload with AI</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <textarea
+          className="min-h-28 w-full rounded-lg border border-input bg-background p-3 text-sm"
+          placeholder="Describe your monthly AI usage..."
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          maxLength={8000}
+        />
+
+        <Button
+          type="button"
+          onClick={handleAiExtraction}
+          disabled={isExtracting || !description.trim()}
+        >
+          {isExtracting ? "Analyzing..." : "Extract workload with AI"}
+        </Button>
+
+        {extractionError && (
+          <p className="text-sm text-destructive" role="alert">
+            {extractionError}
+          </p>
+        )}
+
+        <p className="text-xs text-muted-foreground">
+          You can also enter or edit workload details manually below.
+        </p>
+      </CardContent>
+    </Card>
       {lines.map((line, index) => {
         const cost = lineCost(line);
         const complete = isComplete(line);

@@ -81,9 +81,9 @@ Qwen3.8 Flash was excluded because Together's pricing page and docs table disagr
 | Check | Status |
 |---|---|
 | OpenAI, Anthropic, Mistral, DeepSeek, Together prices compared against live pages | Done 2026-12-17 |
-| Gemini 4 Carbon and Hydrogen prices compared against live page | TO CONFIRM |
-| Mistral batch discount (50%) confirmed on live pricing page | TO CONFIRM |
-| Open-weight licences for Inkling 2 Small and MiniMax M3.1 Flash | TO CONFIRM |
+| Gemini 4 Carbon and Hydrogen prices compared against live page | Done 2026-12-17 |
+| Mistral batch discount (50%) confirmed on live pricing page | Done 2026-12-17 |
+| Open-weight licences for Inkling 2 Small and MiniMax M3.1 Flash | Done 2026-12-17 |
 
 ## Re-check policy
 
