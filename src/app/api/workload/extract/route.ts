@@ -1,6 +1,5 @@
 
 import { NextResponse } from "next/server";
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { extractWorkload } from "@/lib/ai/gemini";
 import { reserveAiUsage } from "@/lib/ai/usage-guard";
@@ -67,7 +66,7 @@ export async function POST(request: Request) {
 
     if (
       error instanceof Error &&
-      error.message === "Gemini API key is not configured"
+      error.message === "Gemini API key is missing."
     ) {
       return NextResponse.json(
         { error: "AI service is not configured." },

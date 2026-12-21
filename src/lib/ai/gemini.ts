@@ -97,9 +97,13 @@ ${description}
   let lastError: unknown;
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    try {
       const startTime = Date.now();
-      console.log("[Gemini] Request started");
+        try {
+      const startTime = Date.now();
+
+      console.log(
+        `[Gemini] Attempt ${attempt + 1}/${MAX_RETRIES + 1} started`
+      );
 
       const response = await ai.models.generateContent({
         model: MODEL,
@@ -111,7 +115,9 @@ ${description}
       });
 
       console.log(
-        `[Gemini] Response received in ${Date.now() - startTime}ms`
+        `[Gemini] Attempt ${attempt + 1} succeeded in ${
+          Date.now() - startTime
+        }ms`
       );
 
       responseText = response.text;
@@ -122,8 +128,16 @@ ${description}
       const status = getErrorStatus(error);
       const retryable = [429, 500, 502, 503].includes(status ?? 0);
 
+      console.error("[Gemini] Attempt failed:", {
+        attempt: attempt + 1,
+        durationMs: Date.now() - startTime,
+        status,
+        message:
+          error instanceof Error ? error.message : String(error),
+        retryable,
+      });
+
       if (!retryable || attempt === MAX_RETRIES) {
-        console.error("Gemini API request failed. Status:", status);
         throw new Error(
           "Gemini is temporarily unavailable. Please try again shortly."
         );
