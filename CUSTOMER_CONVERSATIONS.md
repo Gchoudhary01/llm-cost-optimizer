@@ -1,84 +1,36 @@
-
 # Customer Conversations
-
-## Purpose
-
-This document records feedback from potential users and customers during product validation.
 
 ## Interview Status
 
-Customer conversations must be completed and recorded using genuine responses.
+**Status: Not conducted**
 
-No customer interviews or feedback are claimed in this document until they have actually taken place.
+No customer interviews have been conducted for this project as of 21 December 2026.
 
-## Interview Template
+The assignment requires three genuine conversations with developers, founders, or engineering leads who currently pay for LLM API usage. I have not completed these conversations, so no interview findings, customer quotes, company details, or spending figures are being presented as actual feedback.
 
-### Conversation 1
+## Research Questions Planned
 
-- Date:
-- Participant:
-- Role:
-- Organization:
-- Customer segment:
+When customer interviews are conducted, the following questions will be used:
 
-Questions:
+1. Which LLM providers and models do you currently use?
+2. Approximately how much do you spend on LLM APIs each month?
+3. How do you currently estimate and monitor your LLM expenses?
+4. What difficulties do you face when comparing model costs and capabilities?
+5. Would a workload-based cost comparison tool be useful to your team? What would you change?
 
-1. How do you currently estimate LLM API costs?
-2. Which challenges do you face when comparing model providers?
-3. How important is cost optimization in your AI application?
-4. Would workload-based cost recommendations be useful?
-5. What features would make this product valuable?
+## Initial Product Hypotheses
 
-Key feedback:
+The following are assumptions based on the problem the application aims to solve, not validated customer findings:
 
-[Record actual responses.]
+- Developers may find it difficult to compare different LLM pricing structures.
+- Engineering teams may benefit from estimating costs before selecting a model.
+- Workload-specific recommendations may be more useful than simple price comparisons.
+- Shareable reports may help teams communicate model-cost decisions.
 
-Product insights:
+## Limitations and Next Steps
 
-[Record observations.]
+Customer discovery remains incomplete. The assumptions above need validation through three genuine 10–15 minute interviews with people who pay for LLM API usage.
 
-Follow-up:
+Future interviews should document participant roles, company stages, approximate monthly API spending, at least three direct quotes, surprising findings, and resulting product changes.
 
-[Record agreed next steps.]
-
----
-
-### Conversation 2
-
-- Date:
-- Participant:
-- Role:
-- Organization:
-
-Key feedback:
-
-[Record actual responses.]
-
-Product insights:
-
-[Record observations.]
-
----
-
-### Conversation 3
-
-- Date:
-- Participant:
-- Role:
-- Organization:
-
-Key feedback:
-
-[Record actual responses.]
-
-Product insights:
-
-[Record observations.]
-
-## Validation Goals
-
-- Understand current LLM cost management practices.
-- Identify pricing comparison difficulties.
-- Evaluate interest in automated optimization.
-- Identify missing product features.
-- Collect suggestions for future development.
+No customer feedback or market validation is claimed until these interviews have actually taken place.

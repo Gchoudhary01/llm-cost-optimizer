@@ -110,7 +110,8 @@ ${description}
         contents: prompt,
         config: {
           responseMimeType: "application/json",
-          maxOutputTokens: 1024,
+          maxOutputTokens: 512,
+          automaticContinuation: false,
         },
       });
 
