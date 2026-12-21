@@ -98,6 +98,9 @@ ${description}
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
+      const startTime = Date.now();
+      console.log("[Gemini] Request started");
+
       const response = await ai.models.generateContent({
         model: MODEL,
         contents: prompt,
@@ -106,6 +109,10 @@ ${description}
           maxOutputTokens: 1024,
         },
       });
+
+      console.log(
+        `[Gemini] Response received in ${Date.now() - startTime}ms`
+      );
 
       responseText = response.text;
       break;
